@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Promille</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Promille">
+<meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<style>
+html { -webkit-text-size-adjust: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+</style>
+<style>
+/* Phone-first single column: a glowing amber "answer" card on top, drinks as two glasses that fill, then start time, details, settings. */
+:root {
+  --bg: #eef0f3;
+  --surface: #ffffff;
+  --fg: #17181c;
+  --muted: #6b6f7a;
+  --line: #dfe2e8;
+  --beer: #e89a1c;
+  --beer-deep: #b8650a;
+  --foam: #fff8e8;
+  --wine: #8e1f43;
+  --wine-soft: #f5dde5;
+  --hero-a: #ffcf6b;
+  --hero-b: #f08a24;
+  --hero-fg: #2a1606;
+  --hero-track: rgba(42, 22, 6, 0.18);
+  --ok: #1f7a4a;
+  --shadow: 0 1px 2px rgba(20, 24, 40, 0.06), 0 8px 24px rgba(20, 24, 40, 0.06);
+  --display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101114; --surface: #1a1c21; --fg: #f2f2f4; --muted: #9a9eaa; --line: #2a2d34;
+    --beer: #f2a93a; --beer-deep: #c97714; --foam: #fff3d6; --wine: #d4547d; --wine-soft: #3a1a26;
+    --hero-a: #f7b545; --hero-b: #d9601a; --hero-fg: #1d0e03; --hero-track: rgba(29, 14, 3, 0.25);
+    --ok: #5fd08f; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101114; --surface: #1a1c21; --fg: #f2f2f4; --muted: #9a9eaa; --line: #2a2d34;
+  --beer: #f2a93a; --beer-deep: #c97714; --foam: #fff3d6; --wine: #d4547d; --wine-soft: #3a1a26;
+  --hero-a: #f7b545; --hero-b: #d9601a; --hero-fg: #1d0e03; --hero-track: rgba(29, 14, 3, 0.25);
+  --ok: #5fd08f; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font: 15px/1.45 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 40px;
+  -webkit-font-smoothing: antialiased;
+}
+main { max-width: 440px; margin: 0 auto; display: grid; gap: 14px; }
+button, input, select { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--beer); outline-offset: 2px; }
+
+.top { display: flex; align-items: baseline; justify-content: space-between; padding-inline: 4px; }
+.brand { font: 800 1.15rem var(--display); letter-spacing: -0.01em; margin: 0; }
+.brand span { color: var(--beer-deep); }
+.clock { font: 500 0.85rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.hero {
+  position: relative; overflow: hidden; border-radius: 26px; padding: 22px 22px 20px;
+  background: radial-gradient(120% 90% at 0% 0%, var(--hero-a) 0%, var(--hero-b) 100%);
+  color: var(--hero-fg); box-shadow: var(--shadow); display: grid; gap: 16px;
+}
+.bubbles { position: absolute; inset: 0; pointer-events: none; }
+.bubbles i {
+  position: absolute; bottom: -12px; width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubbles i { animation: rise 7s linear infinite; }
+  @keyframes rise { to { transform: translateY(-260px); opacity: 0; } }
+}
+.hero-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+.hero-time { font: 800 4.4rem/0.95 var(--display); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.hero-time small { font: 600 1.05rem var(--body); letter-spacing: 0; margin-left: 6px; opacity: 0.7; }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.38); font-weight: 600; font-size: 0.88rem; font-variant-numeric: tabular-nums;
+}
+.pill.mono { font-family: var(--mono); }
+.timeline { display: grid; gap: 6px; }
+.track { position: relative; height: 10px; border-radius: 999px; background: var(--hero-track); }
+.elapsed { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--hero-fg); opacity: 0.85; }
+.mark-half { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--hero-fg); opacity: 0.55; }
+.now-dot {
+  position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  background: var(--foam); border: 3px solid var(--hero-fg);
+}
+.timeline-labels { display: flex; justify-content: space-between; font: 500 0.78rem var(--mono); opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+.card { background: var(--surface); border-radius: 20px; padding: 16px; box-shadow: var(--shadow); }
+.drinks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.drink { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.drink svg { width: 64px; height: 86px; overflow: visible; }
+.drink .glass-outline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
+.drink .beer-liquid { fill: var(--beer); }
+.drink .beer-foam { fill: var(--foam); }
+.drink .wine-liquid { fill: var(--wine); }
+.drink .liquid { transition: y .35s ease, height .35s ease; }
+.drink-name { font: 700 1.05rem var(--display); }
+.drink-amount { font: 600 1.5rem var(--mono); font-variant-numeric: tabular-nums; line-height: 1; }
+.drink-amount small { font: 500 0.8rem var(--body); color: var(--muted); margin-left: 2px; }
+.drink-hint { font-size: 0.76rem; color: var(--muted); }
+.stepper { display: flex; gap: 10px; }
+.stepper button {
+  width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; font-size: 1.4rem; line-height: 1;
+  background: var(--bg); color: var(--fg); touch-action: manipulation;
+}
+.stepper button.plus { background: var(--fg); color: var(--surface); }
+.drink.wine .stepper button.plus { background: var(--wine); color: #fff; }
+.drink.beer .stepper button.plus { background: var(--beer-deep); color: #fff; }
+.stepper button:active { transform: scale(0.94); }
+
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.section-title { font: 700 1.05rem var(--display); margin: 0; }
+.chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.chip {
+  border: 0; background: var(--bg); border-radius: 12px; padding: 10px 0; cursor: pointer;
+  font: 600 0.88rem var(--mono); font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+.chip span { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--beer-deep); color: #fff; }
+.chip[aria-pressed="true"] span { color: rgba(255, 255, 255, 0.75); }
+.time-picker { display: flex; align-items: center; gap: 4px; font: 600 1rem var(--mono); }
+select, input[type="number"] {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 7px 10px;
+  font-family: var(--mono); min-width: 0;
+}
+
+dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+dl div { background: var(--bg); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+dt { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+dd { margin: 2px 0 0; font: 600 1.15rem var(--mono); font-variant-numeric: tabular-nums; }
+
+details summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: "+"; font: 500 1.3rem var(--body); color: var(--muted); }
+details[open] summary::after { content: "−"; }
+details[open] summary { margin-bottom: 14px; }
+.settings { display: grid; gap: 10px; }
+.settings label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.settings input { width: 6.5rem; text-align: right; }
+.note { color: var(--muted); font-size: 0.78rem; margin: 2px 6px 0; line-height: 1.5; }
+@media (max-width: 340px) { .drinks { grid-template-columns: 1fr; } .chips { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1 class="brand">Promille<span>.</span></h1>
+    <div class="clock" id="clock"></div>
+  </div>
+
+  <section class="hero" aria-live="polite">
+    <div class="bubbles" aria-hidden="true">
+      <i style="left:12%;animation-delay:0s"></i><i style="left:28%;animation-delay:2.4s;width:5px;height:5px"></i>
+      <i style="left:47%;animation-delay:4.8s"></i><i style="left:66%;animation-delay:1.2s;width:4px;height:4px"></i>
+      <i style="left:82%;animation-delay:3.6s;width:6px;height:6px"></i><i style="left:92%;animation-delay:5.8s;width:4px;height:4px"></i>
+    </div>
+    <div>
+      <div class="hero-label">Bei 0.0 ‰ um</div>
+      <div class="hero-time" id="sober-at">–</div>
+      <div class="hero-meta">
+        <span class="pill" id="remaining"></span>
+        <span class="pill mono" id="now-promille"></span>
+      </div>
+    </div>
+    <div class="timeline" id="timeline">
+      <div class="track">
+        <div class="elapsed" id="elapsed"></div>
+        <div class="mark-half" id="mark-half" title="0.5 ‰"></div>
+        <div class="now-dot" id="now-dot"></div>
+      </div>
+      <div class="timeline-labels"><span id="tl-start"></span><span id="tl-half"></span><span id="tl-end"></span></div>
+    </div>
+  </section>
+
+  <section class="card drinks">
+    <div class="drink beer">
+      <svg viewBox="0 0 60 80" aria-hidden="true">
+        <defs><clipPath id="beer-clip"><path d="M9 6 L51 6 L46 75 L14 75 Z"/></clipPath></defs>
+        <g clip-path="url(#beer-clip)">
+          <rect class="liquid beer-liquid" id="beer-fill" x="0" width="60" y="75" height="0"/>
+          <rect class="liquid beer-foam" id="beer-foam" x="0" width="60" y="75" height="0"/>
+        </g>
+        <path class="glass-outline" d="M9 6 L51 6 L46 75 L14 75 Z"/>
+      </svg>
+      <div class="drink-name">Bier</div>
+      <div class="drink-amount" id="beer-out">0<small>l</small></div>
+      <div class="drink-hint">5 % · in 0.5 l</div>
+      <div class="stepper">
+        <button type="button" id="beer-minus" aria-label="Weniger Bier">−</button>
+        <button type="button" class="plus" id="beer-plus" aria-label="Mehr Bier">+</button>
+      </div>
+    </div>
+    <div class="drink wine">
+      <svg viewBox="0 0 60 80" aria-hidden="true">
+        <defs><clipPath id="wine-clip"><path d="M12 6 L48 6 C48 30 42 42 30 42 C18 42 12 30 12 6 Z"/></clipPath></defs>
+        <g clip-path="url(#wine-clip)">
+          <rect class="liquid wine-liquid" id="wine-fill" x="0" width="60" y="42" height="0"/>
+        </g>
+        <path class="glass-outline" d="M12 6 L48 6 C48 30 42 42 30 42 C18 42 12 30 12 6 Z M30 42 L30 72 M18 74 L42 74"/>
+      </svg>
+      <div class="drink-name">Wein</div>
+      <div class="drink-amount" id="wine-out">0<small>Gl.</small></div>
+      <div class="drink-hint">12.5 % · à 1.5 dl</div>
+      <div class="stepper">
+        <button type="button" id="wine-minus" aria-label="Weniger Wein">−</button>
+        <button type="button" class="plus" id="wine-plus" aria-label="Mehr Wein">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2 class="section-title" id="start-label">Erstes Getränk</h2>
+      <span class="time-picker">
+        <select id="start-hour" aria-label="Stunde"></select>:<select id="start-minute" aria-label="Minute"></select>
+      </span>
+    </div>
+    <div class="chips" id="hour-chips" role="group" aria-labelledby="start-label"></div>
+  </section>
+
+  <section class="card">
+    <dl>
+      <div><dt>0.5 ‰ um</dt><dd id="half-at">–</dd></div>
+      <div><dt>Max.</dt><dd id="peak">–</dd></div>
+      <div><dt>Alkohol</dt><dd id="grams">–</dd></div>
+      <div><dt>Abbau</dt><dd id="hours">–</dd></div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary class="section-title">Person und Getränke</summary>
+      <div class="settings">
+        <label for="weight">Gewicht (kg) <input type="number" id="weight" min="30" max="250" step="1"></label>
+        <label for="sex">Geschlecht
+          <select id="sex"><option value="m">männlich</option><option value="w">weiblich</option></select>
+        </label>
+        <label for="beer-abv">Bier Vol.-% <input type="number" id="beer-abv" min="0" max="20" step="0.1"></label>
+        <label for="wine-abv">Wein Vol.-% <input type="number" id="wine-abv" min="0" max="25" step="0.5"></label>
+        <label for="wine-volume">Weinglas (l) <input type="number" id="wine-volume" min="0.05" max="1" step="0.01"></label>
+      </div>
+    </details>
+  </section>
+
+  <p class="note">Widmark-Schätzung mit konservativen 0.1 ‰/h (typisch 0.1–0.2 ‰/h). Keine Grundlage für die Entscheidung, ob du fahren kannst.</p>
+</main>
+
+<script>
+const ETHANOL_DENSITY = 0.8;
+const ELIMINATION_PER_HOUR = 0.1;
+const RESORPTION_DEFICIT = 0.1;
+const WIDMARK_FACTOR = { m: 0.68, w: 0.55 };
+const DEFAULTS = { weight: 90, sex: "m", beerAbv: 5, wineAbv: 12.5, wineVolume: 0.15 };
+const STORAGE_KEY = "promille-settings";
+const START_HOURS = [14, 15, 16, 17, 18, 19, 20];
+const FULL_BEER_LITERS = 3;
+const FULL_WINE_GLASSES = 6;
+const NEXT_DAY_FROM_HOUR = 6;
+
+const state = { beerLiters: 1, wines: 0, start: null, ...DEFAULTS };
+const $ = (id) => document.getElementById(id);
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    Object.keys(DEFAULTS).forEach((key) => { if (saved[key] !== undefined) state[key] = saved[key]; });
+  } catch (e) {}
+}
+
+function saveSettings() {
+  try {
+    const settings = Object.fromEntries(Object.keys(DEFAULTS).map((key) => [key, state[key]]));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch (e) {}
+}
+
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function startFromTime(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+  if (now.getHours() < NEXT_DAY_FROM_HOUR && start > now) start.setDate(start.getDate() - 1);
+  return start;
+}
+
+function alcoholGrams(count, liters, abv) {
+  return count * liters * 1000 * abv / 100 * ETHANOL_DENSITY;
+}
+
+function compute(now) {
+  const beerGrams = alcoholGrams(1, state.beerLiters, state.beerAbv);
+  const wineGrams = alcoholGrams(state.wines, state.wineVolume, state.wineAbv);
+  const grams = beerGrams + wineGrams;
+  const peak = grams * (1 - RESORPTION_DEFICIT) / (state.weight * WIDMARK_FACTOR[state.sex]);
+  const hours = peak / ELIMINATION_PER_HOUR;
+  const soberAt = new Date(state.start.getTime() + hours * 3600e3);
+  const halfAt = new Date(state.start.getTime() + Math.max(peak - 0.5, 0) / ELIMINATION_PER_HOUR * 3600e3);
+  const elapsedHours = Math.max((now - state.start) / 3600e3, 0);
+  const current = now < state.start ? 0 : Math.max(peak - elapsedHours * ELIMINATION_PER_HOUR, 0);
+  return { grams, peak, hours, soberAt, halfAt, current, remainingMs: soberAt - now };
+}
+
+const dayFormat = new Intl.DateTimeFormat("de-CH", { weekday: "short" });
+function clockTime(date) { return `${pad(date.getHours())}:${pad(date.getMinutes())}`; }
+function formatTime(date, now) {
+  return date.toDateString() === now.toDateString() ? clockTime(date) : `${dayFormat.format(date)} ${clockTime(date)}`;
+}
+function clamp01(value) { return Math.min(Math.max(value, 0), 1); }
+
+function setGlassFill(fillId, bottom, top, fraction) {
+  const height = (bottom - top) * clamp01(fraction);
+  const fill = $(fillId);
+  fill.setAttribute("y", bottom - height);
+  fill.setAttribute("height", height);
+  return bottom - height;
+}
+
+function renderGlasses() {
+  const beerSurface = setGlassFill("beer-fill", 75, 10, state.beerLiters / FULL_BEER_LITERS);
+  const foamHeight = state.beerLiters > 0 ? 6 : 0;
+  $("beer-foam").setAttribute("y", beerSurface - foamHeight / 2);
+  $("beer-foam").setAttribute("height", foamHeight);
+  setGlassFill("wine-fill", 42, 10, state.wines / FULL_WINE_GLASSES);
+}
+
+function renderTimeline(r, now) {
+  $("timeline").hidden = r.peak <= 0;
+  if (r.peak <= 0) return;
+  const span = r.soberAt - state.start;
+  const nowFraction = clamp01((now - state.start) / span) * 100;
+  $("elapsed").style.width = `${nowFraction}%`;
+  $("now-dot").style.left = `${nowFraction}%`;
+  const showHalf = r.peak > 0.5;
+  $("mark-half").hidden = !showHalf;
+  $("mark-half").style.left = `${clamp01((r.halfAt - state.start) / span) * 100}%`;
+  $("tl-start").textContent = clockTime(state.start);
+  $("tl-half").textContent = showHalf ? `0.5 ‰ ${clockTime(r.halfAt)}` : "";
+  $("tl-end").textContent = clockTime(r.soberAt);
+}
+
+function render() {
+  const now = new Date();
+  const r = compute(now);
+  $("clock").textContent = clockTime(now);
+  $("beer-out").innerHTML = `${state.beerLiters.toLocaleString("de-CH")}<small>l</small>`;
+  $("wine-out").innerHTML = `${state.wines.toLocaleString("de-CH")}<small>Gl.</small>`;
+  renderGlasses();
+  $("sober-at").innerHTML = r.remainingMs > 0 ? `${formatTime(r.soberAt, now)}<small>Uhr</small>` : "jetzt";
+  if (r.remainingMs > 0) {
+    const minutes = Math.ceil(r.remainingMs / 60000);
+    $("remaining").textContent = `noch ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  } else {
+    $("remaining").textContent = "rechnerisch bei 0.0 ‰";
+  }
+  $("now-promille").textContent = `jetzt ${r.current.toFixed(2)} ‰`;
+  renderTimeline(r, now);
+  $("half-at").textContent = r.peak > 0.5 ? formatTime(r.halfAt, now) : "–";
+  $("peak").textContent = `${r.peak.toFixed(2)} ‰`;
+  $("grams").textContent = `${r.grams.toFixed(0)} g`;
+  $("hours").textContent = `${r.hours.toFixed(1)} h`;
+  document.querySelectorAll("#hour-chips .chip").forEach((chip) => {
+    chip.setAttribute("aria-pressed", String(chip.dataset.time === selectedTime()));
+  });
+}
+
+function selectedTime() {
+  return `${$("start-hour").value}:${$("start-minute").value}`;
+}
+
+function buildTimeSelects() {
+  const addOptions = (select, values) => values.forEach((value) => select.append(new Option(pad(value), pad(value))));
+  addOptions($("start-hour"), Array.from({ length: 24 }, (_, i) => i));
+  addOptions($("start-minute"), Array.from({ length: 12 }, (_, i) => i * 5));
+}
+
+function setStart(hhmm) {
+  const [hour, minute] = hhmm.split(":");
+  $("start-hour").value = hour;
+  $("start-minute").value = minute;
+  state.start = startFromTime(hhmm);
+  render();
+}
+
+function buildHourChips() {
+  const container = $("hour-chips");
+  START_HOURS.forEach((hour) => {
+    const time = `${pad(hour)}:00`;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.dataset.time = time;
+    chip.innerHTML = `${pad(hour)}<span>:00</span>`;
+    chip.setAttribute("aria-label", time);
+    chip.addEventListener("click", () => setStart(time));
+    container.append(chip);
+  });
+}
+
+function stepper(minusId, plusId, key, step) {
+  $(minusId).addEventListener("click", () => { state[key] = Math.max(0, +(state[key] - step).toFixed(2)); render(); });
+  $(plusId).addEventListener("click", () => { state[key] = +(state[key] + step).toFixed(2); render(); });
+}
+
+function bindSetting(id, key, parse) {
+  const input = $(id);
+  input.value = state[key];
+  input.addEventListener("input", () => {
+    const value = parse(input.value);
+    if (key === "sex" || (Number.isFinite(value) && value > 0)) {
+      state[key] = value;
+      saveSettings();
+      render();
+    }
+  });
+}
+
+loadSettings();
+buildHourChips();
+buildTimeSelects();
+stepper("beer-minus", "beer-plus", "beerLiters", 0.5);
+stepper("wine-minus", "wine-plus", "wines", 1);
+bindSetting("weight", "weight", Number);
+bindSetting("sex", "sex", String);
+bindSetting("beer-abv", "beerAbv", Number);
+bindSetting("wine-abv", "wineAbv", Number);
+bindSetting("wine-volume", "wineVolume", Number);
+["start-hour", "start-minute"].forEach((id) => $(id).addEventListener("change", () => setStart(selectedTime())));
+setStart("18:00");
+setInterval(render, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
