@@ -1,4 +1,4 @@
-const CACHE = "bmi-v1";
+const CACHE = "bmi-v2";
 const ASSETS = [
   "./",
   "index.html",
@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
+          keys.filter((key) => key.startsWith("bmi-") && key !== CACHE).map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
