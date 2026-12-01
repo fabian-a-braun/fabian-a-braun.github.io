@@ -3,398 +3,212 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BMI</title>
-<meta name="description" content="BMI-Rechner mit WHO-Klassen, funktioniert offline.">
-<meta name="theme-color" content="#eef2f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1216" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e171c" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="BMI">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>BMI-Rechner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-@property --tint {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #33b37a;
-}
+/* Layout: single centred column, inputs on top, result dial and WHO scale below */
 :root {
-  --tint: #33b37a;
-  --bg: #eef2f4;
-  --fg: #0f1c22;
-  --muted: #5d6e76;
-  --card: rgba(255, 255, 255, 0.62);
-  --card-line: rgba(15, 28, 34, 0.07);
-  --tick: rgba(15, 28, 34, 0.5);
-  --knob: #ffffff;
-  --round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
-  --text: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-  color-scheme: light;
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --fg: #14232b;
+  --muted: #5b6d76;
+  --line: #d9e2e6;
+  --accent: #0d6e8a;
+  --under: #4f8fd6;
+  --normal: #2f9e6b;
+  --over: #e0a526;
+  --obese: #d9653b;
+  --severe: #b83a4b;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Manrope", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c1216;
-    --fg: #e8f0f3;
-    --muted: #93a6ae;
-    --card: rgba(30, 42, 48, 0.55);
-    --card-line: rgba(255, 255, 255, 0.07);
-    --tick: rgba(232, 240, 243, 0.5);
+  :root:not([data-theme="light"]) {
+    --bg: #0e171c; --surface: #16232a; --fg: #e4eef2; --muted: #93a7b0; --line: #26363e; --accent: #4fb6d3;
+    --under: #6fa8e8; --normal: #4cc28b; --over: #f0bd4a; --obese: #ef8358; --severe: #e0606f;
     color-scheme: dark;
   }
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; }
+:root[data-theme="dark"] {
+  --bg: #0e171c; --surface: #16232a; --fg: #e4eef2; --muted: #93a7b0; --line: #26363e; --accent: #4fb6d3;
+  --under: #6fa8e8; --normal: #4cc28b; --over: #f0bd4a; --obese: #ef8358; --severe: #e0606f;
+  color-scheme: dark;
+}
 body {
-  min-height: 100dvh;
-  font-family: var(--text);
-  color: var(--fg);
-  background:
-    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--tint) 38%, transparent), transparent 70%),
-    radial-gradient(90% 50% at 100% 10%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%),
-    radial-gradient(80% 40% at 100% 100%, color-mix(in srgb, var(--tint) 16%, transparent), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
-  transition: --tint 0.6s ease;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-font-smoothing: antialiased;
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(32px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(48px, env(safe-area-inset-bottom, 0px));
 }
-main {
-  max-width: 480px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding-top: max(20px, env(safe-area-inset-top));
-  padding-bottom: max(32px, env(safe-area-inset-bottom));
-  padding-left: max(20px, env(safe-area-inset-left));
-  padding-right: max(20px, env(safe-area-inset-right));
+main { max-width: 520px; margin: 0 auto; display: grid; gap: 24px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.25rem; line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
+.lead { margin: 6px 0 0; color: var(--muted); }
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.field label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.field .row { display: flex; align-items: baseline; gap: 6px; }
+.field input {
+  width: 100%; min-width: 0; border: 0; background: transparent; color: var(--fg); outline: none;
+  font-family: var(--font-display); font-size: 2rem; font-weight: 500; font-variant-numeric: tabular-nums; padding: 0;
 }
-.card {
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 28px;
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  backdrop-filter: blur(24px) saturate(1.6);
-  padding: 18px;
-  min-width: 0;
-}
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
-h1 { margin: 0; font-family: var(--round); font-weight: 800; font-size: 2.1rem; letter-spacing: -0.01em; }
-.pill {
-  font-weight: 600; font-size: 0.92rem; padding: 7px 14px; border-radius: 999px;
-  background: color-mix(in srgb, var(--tint) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tint) 50%, transparent);
-  white-space: nowrap;
-}
-.gauge { padding: 14px 10px 6px; }
-.gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gauge .tick-label { font: 600 11px var(--text); fill: var(--muted); font-variant-numeric: tabular-nums; }
-#knob { transform-origin: 180px 186px; }
-.ready #knob { transition: transform 0.6s cubic-bezier(0.34, 1.3, 0.64, 1); }
-#knob circle.ring { stroke: var(--tint); }
-#knob circle.face { fill: var(--knob); filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--tint) 60%, transparent)); }
-.bmi-value { font: 700 76px/1 var(--round); fill: var(--fg); font-variant-numeric: tabular-nums; }
-.bmi-unit { font: 500 13px var(--text); fill: var(--muted); }
-.measure-head { display: flex; align-items: center; gap: 8px; }
-.measure-head .label { flex: 1; font-weight: 600; font-size: 0.92rem; color: var(--muted); display: flex; gap: 8px; align-items: center; }
-.measure-head svg { width: 18px; height: 18px; }
-.step {
-  width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
-  background: color-mix(in srgb, var(--tint) 16%, transparent); color: var(--tint);
-  font: 700 20px/1 var(--round); display: grid; place-items: center;
-  touch-action: manipulation; user-select: none; -webkit-user-select: none;
-}
-.step:active { transform: scale(0.92); }
-.step:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-.readout { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; }
-.readout .num { font: 700 46px/1 var(--round); font-variant-numeric: tabular-nums; }
-.readout .unit { font-weight: 500; font-size: 1.15rem; color: var(--muted); }
-.ruler-wrap { position: relative; }
-.ruler {
-  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  height: 60px; padding: 0 calc(50% - 5px);
-  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-  outline: none;
-}
-.ruler::-webkit-scrollbar { display: none; }
-.ruler .t { flex: 0 0 10px; min-width: 0; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ruler .t i { display: block; width: 1.5px; height: 12px; border-radius: 1px; background: var(--tick); opacity: 0.45; }
-.ruler .t.mid i { height: 18px; }
-.ruler .t.major i { width: 2px; height: 26px; opacity: 1; }
-.ruler .t span { font-size: 11px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ruler-wrap::after {
-  content: ""; position: absolute; top: 0; left: 50%; width: 4px; height: 38px; margin-left: -2px;
-  border-radius: 2px; background: var(--tint); box-shadow: 0 0 8px color-mix(in srgb, var(--tint) 60%, transparent);
-  pointer-events: none;
-}
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tile { display: grid; gap: 6px; padding: 16px; }
-.tile svg { width: 20px; height: 20px; }
-.tile .v { font: 700 1.3rem var(--round); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tile .k { font-size: 0.82rem; color: var(--muted); }
-.classes h2 { margin: 0 0 8px; font-size: 0.92rem; font-weight: 600; color: var(--muted); }
-.row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; transition: background 0.4s; }
-.row .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.row .name { flex: 1; }
-.row .range { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-.row.active { font-weight: 600; background: color-mix(in srgb, var(--c) 16%, transparent); }
-.note { text-align: center; font-size: 0.82rem; color: var(--muted); margin: 4px 12px 0; }
-@media (prefers-reduced-motion: reduce) {
-  body, #knob, .row { transition: none; }
-}
+.field .unit { color: var(--muted); font-family: var(--font-mono); font-size: 0.9rem; }
+.result { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: grid; gap: 20px; }
+.score { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.bmi { font-family: var(--font-display); font-weight: 700; font-size: 4.5rem; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.bmi small { display: block; font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; background: color-mix(in srgb, var(--cat) 16%, transparent); color: var(--fg); }
+.pill::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cat); }
+.scale { position: relative; padding-top: 22px; }
+.bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; }
+.bar span { display: block; height: 100%; }
+.marker { position: absolute; top: 0; transform: translateX(-50%); transition: left 0.35s ease; display: grid; justify-items: center; }
+.marker::after { content: ""; width: 3px; height: 30px; background: var(--fg); border-radius: 2px; }
+.ticks { position: relative; height: 18px; margin-top: 6px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.facts div { display: grid; gap: 2px; }
+.facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.facts dd { margin: 0; font-family: var(--font-mono); font-size: 1rem; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+td:last-child, th:last-child { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tr.active td { font-weight: 600; }
+tr td:first-child { display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.note { color: var(--muted); font-size: 0.85rem; margin: 0; max-width: 62ch; }
+.error { color: var(--severe); font-weight: 600; }
+@media (max-width: 380px) { .bmi { font-size: 3.6rem; } .field input { font-size: 1.6rem; } }
+@media (prefers-reduced-motion: reduce) { .marker { transition: none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>BMI</h1>
-    <span class="pill" id="pill">Normalgewicht</span>
+    <h1>BMI-Rechner</h1>
+    <p class="lead">Grösse und Gewicht eingeben, der Body-Mass-Index rechnet sich sofort.</p>
   </header>
 
-  <section class="card gauge" aria-live="polite">
-    <svg viewBox="0 0 360 196" role="img" aria-labelledby="bmiValue">
-      <g id="arcs"></g>
-      <g id="ticks"></g>
-      <text id="bmiValue" class="bmi-value" x="180" y="150" text-anchor="middle">24.0</text>
-      <text class="bmi-unit" x="180" y="176" text-anchor="middle">kg/m²</text>
-      <g id="knob">
-        <circle class="face" cx="30" cy="186" r="15"></circle>
-        <circle class="ring" cx="30" cy="186" r="12" fill="none" stroke-width="6"></circle>
-      </g>
-    </svg>
-  </section>
-
-  <section class="card" id="heightCard"></section>
-  <section class="card" id="weightCard"></section>
-
-  <section class="tiles">
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#33b37a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-      <div class="v" id="range">–</div>
-      <div class="k">Normalgewicht</div>
+  <form class="inputs" id="form" autocomplete="off">
+    <div class="field">
+      <label for="height">Grösse</label>
+      <div class="row"><input id="height" type="number" inputmode="decimal" min="50" max="250" step="0.5" value="178"><span class="unit">cm</span></div>
     </div>
-    <div class="card tile">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color: var(--tint)"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>
-      <div class="v" id="delta">–</div>
-      <div class="k">Bis Normalbereich</div>
+    <div class="field">
+      <label for="weight">Gewicht</label>
+      <div class="row"><input id="weight" type="number" inputmode="decimal" min="20" max="350" step="0.1" value="76"><span class="unit">kg</span></div>
     </div>
+  </form>
+
+  <section class="result" aria-live="polite">
+    <div class="score">
+      <div class="bmi"><small>Dein BMI</small><span id="bmi">–</span></div>
+      <span class="pill" id="category">–</span>
+    </div>
+    <p class="error" id="error" hidden>Bitte Grösse (50–250 cm) und Gewicht (20–350 kg) eingeben.</p>
+
+    <div class="scale" aria-hidden="true">
+      <div class="marker" id="marker"></div>
+      <div class="bar" id="bar"></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+
+    <dl class="facts">
+      <div><dt>Normalgewicht bei deiner Grösse</dt><dd id="range">–</dd></div>
+      <div><dt>Abstand zum Normalbereich</dt><dd id="delta">–</dd></div>
+    </dl>
   </section>
 
-  <section class="card classes">
-    <h2>WHO-Klassen</h2>
-    <div id="classes"></div>
+  <section>
+    <table>
+      <thead><tr><th>WHO-Klasse</th><th>BMI kg/m²</th></tr></thead>
+      <tbody id="classes"></tbody>
+    </table>
   </section>
 
-  <p class="note">Der BMI gilt für Erwachsene und unterscheidet nicht zwischen Muskel- und Fettmasse.</p>
+  <p class="note">Der BMI teilt das Gewicht durch die Grösse im Quadrat. Er gilt für Erwachsene und unterscheidet nicht zwischen Muskel- und Fettmasse.</p>
 </main>
 
 <script>
+const SCALE_MIN = 15, SCALE_MAX = 42;
 const CLASSES = [
-  { name: "Untergewicht", from: 0, to: 18.5, color: "#5494eb", range: "< 18.5" },
-  { name: "Normalgewicht", from: 18.5, to: 25, color: "#33b37a", range: "18.5 – 24.9" },
-  { name: "Übergewicht", from: 25, to: 30, color: "#f2b333", range: "25 – 29.9" },
-  { name: "Adipositas Grad I", from: 30, to: 35, color: "#ed7345", range: "30 – 34.9" },
-  { name: "Adipositas Grad II–III", from: 35, to: Infinity, color: "#d6455c", range: "≥ 35" }
+  { name: "Untergewicht", from: 0, to: 18.5, color: "--under", label: "< 18,5" },
+  { name: "Normalgewicht", from: 18.5, to: 25, color: "--normal", label: "18,5 – 24,9" },
+  { name: "Übergewicht", from: 25, to: 30, color: "--over", label: "25,0 – 29,9" },
+  { name: "Adipositas Grad I", from: 30, to: 35, color: "--obese", label: "30,0 – 34,9" },
+  { name: "Adipositas Grad II–III", from: 35, to: Infinity, color: "--severe", label: "≥ 35,0" }
 ];
-const SCALE_MIN = 15, SCALE_MAX = 40;
-const CX = 180, CY = 186, R = 150;
-const SVG_NS = "http://www.w3.org/2000/svg";
+const fmt = (value, digits) => value.toLocaleString("de-CH", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const positionPercent = bmi => (Math.min(Math.max(bmi, SCALE_MIN), SCALE_MAX) - SCALE_MIN) / (SCALE_MAX - SCALE_MIN) * 100;
+const classify = bmi => CLASSES.find(c => bmi >= c.from && bmi < c.to);
 
-const state = loadState();
-const fraction = bmi => (Math.min(Math.max(bmi, SCALE_MIN), SCALE_MAX) - SCALE_MIN) / (SCALE_MAX - SCALE_MIN);
-const pointAt = (f, radius) => {
-  const angle = Math.PI * (1 + f);
-  return [CX + radius * Math.cos(angle), CY + radius * Math.sin(angle)];
-};
-const format = (value, digits) => value.toFixed(digits);
+const heightInput = document.getElementById("height");
+const weightInput = document.getElementById("weight");
 
-function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("bmi") || "null");
-    if (saved && saved.heightCm && saved.weightKg) return saved;
-  } catch (e) {}
-  return { heightCm: 178, weightKg: 76 };
-}
-
-function saveState() {
-  try { localStorage.setItem("bmi", JSON.stringify(state)); } catch (e) {}
-}
-
-function drawGauge() {
-  const gapDegrees = 5.5;
-  const arcs = document.getElementById("arcs");
-  CLASSES.forEach((c, i) => {
-    let f0 = fraction(Math.max(c.from, SCALE_MIN));
-    let f1 = fraction(Math.min(c.to, SCALE_MAX));
-    if (i > 0) f0 += gapDegrees / 180;
-    if (i < CLASSES.length - 1) f1 -= gapDegrees / 180;
-    const [x0, y0] = pointAt(f0, R);
-    const [x1, y1] = pointAt(f1, R);
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}`);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", c.color);
-    path.setAttribute("stroke-width", "18");
-    path.setAttribute("stroke-linecap", "round");
-    path.style.transition = "opacity 0.5s";
-    arcs.appendChild(path);
-  });
-  const ticks = document.getElementById("ticks");
-  [18.5, 25, 30, 35].forEach(t => {
-    const [x, y] = pointAt(fraction(t), R - 30);
-    const label = document.createElementNS(SVG_NS, "text");
-    label.setAttribute("x", x);
-    label.setAttribute("y", y + 4);
-    label.setAttribute("text-anchor", "middle");
-    label.setAttribute("class", "tick-label");
-    label.textContent = t;
-    ticks.appendChild(label);
-  });
-}
-
-const ICONS = {
-  height: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2"/></svg>',
-  weight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l2 13H4L6 7Z"/><circle cx="12" cy="5" r="2"/></svg>'
-};
-
-function createMeasurement({ cardId, key, title, icon, unit, min, max, step, majorEvery, digits }) {
-  const card = document.getElementById(cardId);
-  card.innerHTML = `
-    <div class="measure-head">
-      <span class="label">${ICONS[icon]}${title}</span>
-      <button class="step" type="button" data-delta="-1" aria-label="${title} verringern">−</button>
-      <button class="step" type="button" data-delta="1" aria-label="${title} erhöhen">+</button>
-    </div>
-    <div class="readout"><span class="num"></span><span class="unit">${unit}</span></div>
-    <div class="ruler-wrap"><div class="ruler" tabindex="0" aria-label="${title}"></div></div>`;
-  const ruler = card.querySelector(".ruler");
-  const readout = card.querySelector(".num");
-  const count = Math.round((max - min) / step) + 1;
-  const tickWidth = 10;
-  const fragment = document.createDocumentFragment();
-  for (let i = 0; i < count; i++) {
-    const tick = document.createElement("div");
-    tick.className = "t" + (i % majorEvery === 0 ? " major" : i % (majorEvery / 2) === 0 ? " mid" : "");
-    tick.innerHTML = i % majorEvery === 0 ? `<i></i><span>${min + i * step}</span>` : "<i></i>";
-    fragment.appendChild(tick);
-  }
-  ruler.appendChild(fragment);
-
-  const indexFor = value => Math.min(Math.max(Math.round((value - min) / step), 0), count - 1);
-  const show = () => { readout.textContent = format(state[key], digits); };
-  const setValue = value => {
-    const clamped = Math.min(Math.max(value, min), max);
-    if (clamped === state[key]) return;
-    state[key] = clamped;
-    show();
-    update();
-  };
-
-  let programmatic = false;
-  const scrollToValue = (value, smooth) => {
-    programmatic = true;
-    ruler.scrollTo({ left: indexFor(value) * tickWidth, behavior: smooth ? "smooth" : "instant" });
-    clearTimeout(ruler.programmaticTimer);
-    ruler.programmaticTimer = setTimeout(() => { programmatic = false; }, smooth ? 400 : 50);
-  };
-
-  let userControlled = false;
-  ["pointerdown", "touchstart", "wheel"].forEach(type =>
-    ruler.addEventListener(type, () => { userControlled = true; programmatic = false; }, { passive: true }));
-
-  ruler.addEventListener("scroll", () => {
-    if (programmatic || !userControlled) return;
-    setValue(min + Math.round(ruler.scrollLeft / tickWidth) * step);
-  }, { passive: true });
-
-  ruler.addEventListener("keydown", event => {
-    const delta = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!delta) return;
-    event.preventDefault();
-    setValue(state[key] + delta * step);
-    scrollToValue(state[key], true);
-  });
-
-  card.querySelectorAll(".step").forEach(button => {
-    const delta = Number(button.dataset.delta) * step;
-    let repeatTimer;
-    const stepOnce = () => { setValue(state[key] + delta); scrollToValue(state[key], false); };
-    const stop = () => clearTimeout(repeatTimer);
-    button.addEventListener("pointerdown", event => {
-      event.preventDefault();
-      stepOnce();
-      const repeat = wait => { repeatTimer = setTimeout(() => { stepOnce(); repeat(70); }, wait); };
-      repeat(400);
-    });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(type => button.addEventListener(type, stop));
-    button.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); stepOnce(); }
-    });
-  });
-
-  show();
-  ruler.scrollLeft = indexFor(state[key]) * tickWidth;
-  window.addEventListener("load", () => { if (!userControlled) ruler.scrollLeft = indexFor(state[key]) * tickWidth; });
-}
-
-let displayedBmi = null;
-function animateNumber(target) {
-  const element = document.getElementById("bmiValue");
-  const start = displayedBmi ?? target;
-  const startTime = performance.now();
-  const duration = 350;
-  cancelAnimationFrame(animateNumber.frame);
-  const tick = now => {
-    const t = Math.min((now - startTime) / duration, 1);
-    const eased = 1 - Math.pow(1 - t, 3);
-    displayedBmi = start + (target - start) * eased;
-    element.textContent = format(displayedBmi, 1);
-    if (t < 1) animateNumber.frame = requestAnimationFrame(tick);
-  };
-  animateNumber.frame = requestAnimationFrame(tick);
+function buildScale() {
+  document.getElementById("bar").innerHTML = CLASSES.map(c => {
+    const width = positionPercent(Math.min(c.to, SCALE_MAX)) - positionPercent(Math.max(c.from, SCALE_MIN));
+    return `<span style="width:${width}%;background:var(${c.color})"></span>`;
+  }).join("");
+  document.getElementById("ticks").innerHTML = [18.5, 25, 30, 35, 40]
+    .map(t => `<span style="left:${positionPercent(t)}%">${fmt(t, t % 1 ? 1 : 0)}</span>`).join("");
+  document.getElementById("classes").innerHTML = CLASSES.map((c, i) =>
+    `<tr data-index="${i}"><td><span class="dot" style="background:var(${c.color})"></span>${c.name}</td><td>${c.label}</td></tr>`).join("");
 }
 
 function update() {
-  const heightM = state.heightCm / 100;
-  const bmi = state.weightKg / (heightM * heightM);
-  const category = CLASSES.find(c => bmi >= c.from && bmi < c.to);
-  const healthyMin = 18.5 * heightM * heightM;
-  const healthyMax = 24.9 * heightM * heightM;
+  const heightCm = parseFloat(heightInput.value);
+  const weightKg = parseFloat(weightInput.value);
+  const valid = heightCm >= 50 && heightCm <= 250 && weightKg >= 20 && weightKg <= 350;
+  document.getElementById("error").hidden = valid;
+  if (!valid) return;
 
-  document.documentElement.style.setProperty("--tint", category.color);
-  document.getElementById("pill").textContent = category.name;
-  animateNumber(bmi);
-  document.getElementById("knob").style.transform = `rotate(${fraction(bmi) * 180}deg)`;
-  document.querySelectorAll("#arcs path").forEach((path, i) => {
-    path.style.opacity = CLASSES[i] === category ? 1 : 0.28;
-  });
-  document.getElementById("range").textContent = `${format(healthyMin, 0)}–${format(healthyMax, 0)} kg`;
+  const heightM = heightCm / 100;
+  const bmi = weightKg / (heightM * heightM);
+  const category = classify(bmi);
+  const minWeight = 18.5 * heightM * heightM;
+  const maxWeight = 24.9 * heightM * heightM;
+
+  document.getElementById("bmi").textContent = fmt(bmi, 1);
+  const pill = document.getElementById("category");
+  pill.textContent = category.name;
+  pill.style.setProperty("--cat", `var(${category.color})`);
+  document.getElementById("marker").style.left = positionPercent(bmi) + "%";
+  document.getElementById("range").textContent = `${fmt(minWeight, 1)} – ${fmt(maxWeight, 1)} kg`;
   document.getElementById("delta").textContent =
-    state.weightKg < healthyMin ? `+${format(healthyMin - state.weightKg, 1)} kg`
-    : state.weightKg > healthyMax ? `−${format(state.weightKg - healthyMax, 1)} kg`
+    weightKg < minWeight ? `+${fmt(minWeight - weightKg, 1)} kg`
+    : weightKg > maxWeight ? `−${fmt(weightKg - maxWeight, 1)} kg`
     : "Im Bereich";
-  document.querySelectorAll("#classes .row").forEach((row, i) => {
-    row.classList.toggle("active", CLASSES[i] === category);
-  });
-  saveState();
+  document.querySelectorAll("#classes tr").forEach(row =>
+    row.classList.toggle("active", CLASSES[row.dataset.index] === category));
+
+  try { localStorage.setItem("bmi-inputs", JSON.stringify({ heightCm, weightKg })); } catch (e) {}
 }
 
-document.getElementById("classes").innerHTML = CLASSES.map(c =>
-  `<div class="row" style="--c:${c.color}"><span class="dot" style="background:${c.color}"></span><span class="name">${c.name}</span><span class="range">${c.range}</span></div>`
-).join("");
+try {
+  const saved = JSON.parse(localStorage.getItem("bmi-inputs") || "null");
+  if (saved) { heightInput.value = saved.heightCm; weightInput.value = saved.weightKg; }
+} catch (e) {}
 
-drawGauge();
-createMeasurement({ cardId: "heightCard", key: "heightCm", title: "Grösse", icon: "height", unit: "cm", min: 120, max: 220, step: 1, majorEvery: 10, digits: 0 });
-createMeasurement({ cardId: "weightCard", key: "weightKg", title: "Gewicht", icon: "weight", unit: "kg", min: 30, max: 200, step: 0.5, majorEvery: 10, digits: 1 });
+document.getElementById("form").addEventListener("submit", e => e.preventDefault());
+heightInput.addEventListener("input", update);
+weightInput.addEventListener("input", update);
+buildScale();
 update();
-requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>

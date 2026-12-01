@@ -1,4 +1,4 @@
-const CACHE = "bmi-v2";
+const CACHE = "bmi-v3";
 const ASSETS = [
   "./",
   "index.html",
